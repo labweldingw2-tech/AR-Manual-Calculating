@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>FULL VERSION AR MANUAL</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>AR Exam Mode: Visual Geometry - Polibatam</title>
+    <style>
+        :root { --ar-theme: #00e676; --panel-bg: #1e1e1e; --input-bg: #000; --ai-glow: #03a9f4; --err: #ff5252; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f0f; color: #eee; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        
+        .layout { display: flex; gap: 20px; max-width: 1350px; background: #252525; padding: 25px; border-radius: 15px; border: 1px solid #444; }
+        
+        canvas { background: #000; border: 2px solid #333; border-radius: 8px; }
+        .label { background: #333; padding: 8px; font-size: 11px; font-weight: bold; text-align: center; color: var(--ai-glow); border-radius: 6px 6px 0 0; }
+
+        .ar-panel { width: 480px; background: var(--panel-bg); padding: 20px; border-radius: 12px; border: 2px solid #444; height: 90vh; overflow-y: auto; }
+        .section { margin-bottom: 15px; padding: 12px; background: rgba(255, 255, 255, 0.03); border-radius: 8px; border: 1px solid #333; }
+        h3 { margin: 0 0 10px 0; font-size: 13px; color: var(--ai-glow); text-transform: uppercase; border-bottom: 1px solid #444; }
+        
+        .field { margin-bottom: 12px; }
+        label { display: block; font-size: 11px; color: #aaa; font-weight: bold; margin-bottom: 5px; }
+        
+        input[type=number], select { width: 95%; background: var(--input-bg); color: var(--ar-theme); border: 1px solid #555; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 14px; }
+        input:focus { border-color: var(--ai-glow); outline: none; }
+
+        .btn-shoot { width: 100%; padding: 18px; background: #1565c0; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 10px; transition: 0.3s; }
+        .btn-shoot:hover { background: #0d47a1; box-shadow: 0 0 15px var(--ai-glow); }
+
+        .result-box { margin-top: 15px; padding: 12px; border-radius: 8px; background: #000; font-size: 12px; border: 1px solid #333; line-height: 1.6; }
+        .status-fail { color: var(--err); font-weight: bold; }
+        .status-pass { color: var(--ar-theme); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<h2 style="margin: 0 0 10px 0; color: var(--ai-glow);">RADIOGRAPHY PRACTICUM: FULL PARAMETER SELECTION</h2>
+
+<div class="layout">
+    <div style="display:flex; flex-direction:column; gap:15px;">
+        <div>
+            <div class="label">GEOMETRY PREVIEW (CROSS-SECTION)</div>
+            <canvas id="setupCanvas" width="550" height="380"></canvas>
+        </div>
+        <div>
+            <div class="label">RADIOGRAPH RESULT</div>
+            <canvas id="filmCanvas" width="550" height="130"></canvas>
+        </div>
+    </div>
+
+    <div class="ar-panel">
+        <div class="section">
+            <h3>1. Radiation Source & Power</h3>
+            <div class="field">
+                <label>Pilih Sumber Radiasi</label>
+                <select id="sSource">
+                    <option value="1.0" data-f="3.0">Ir-192 (f: 3.0mm)</option>
+                    <option value="2.8" data-f="5.0">Co-60 (f: 5.0mm)</option>
+                    <option value="0.5" data-f="1.2">X-Ray (f: 1.2mm)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Activity (Ci) atau Arus (mA)</label>
+                <input type="number" id="sActivity" placeholder="Masukkan nilai Ci/mA...">
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>2. Specimen Identity</h3>
+            <div class="field">
+                <label>Bentuk & Tebal Dinding (mm)</label>
+                <div style="display:flex; gap:10px;">
+                    <select id="sForm" onchange="updateUI()" style="width: 60%;">
+                        <option value="plate">Plate</option>
+                        <option value="pipe">Pipe</option>
+                    </select>
+                    <input type="number" id="sThick" value="10" onchange="updateUI()">
+                </div>
+            </div>
+            <div id="pipeSpec" style="display:none;" class="field">
+                <label>Diameter Pipa (Inch)</label>
+                <input type="number" id="sDia" value="4" onchange="updateUI()">
+            </div>
+        </div>
+
+        <div class="section" style="border-color: var(--ai-glow);">
+            <h3>3. Calculation & Technique</h3>
+            <div class="field">
+                <label>Teknik Penyinaran</label>
+                <select id="sTech" onchange="updateUI()">
+                    <option value="swsi">SWSI</option>
+                    <option value="dwsi">DWSI</option>
+                    <option value="dwdi">DWDI (Ellipse)</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>SFD (mm)</label>
+                <input type="number" id="sSFD" placeholder="Hitung SFD..." onchange="updateUI()">
+            </div>
+            <div class="field">
+                <label>Exposure Time (Seconds)</label>
+                <input type="number" id="sTime" placeholder="Hitung Waktu...">
+            </div>
+            <div class="field">
+                <label>IQI Wire Set</label>
+                <select id="sIqiSet">
+                    <option value="none">-- Pilih Set --</option>
+                    <option value="A">SET A (1-6)</option>
+                    <option value="B">SET B (7-12)</option>
+                    <option value="C">SET C (13-18)</option>
+                </select>
+            </div>
+        </div>
+
+        <button class="btn-shoot" onclick="validateExam()">EXECUTE RADIOGRAPHY</button>
+
+        <div class="result-box" id="examResult">
+            <span style="color: #666;">Status: Menunggu input lengkap...</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const sCtx = document.getElementById('setupCanvas').getContext('2d');
+    const fCtx = document.getElementById('filmCanvas').getContext('2d');
+
+    function updateUI() {
+        const form = document.getElementById('sForm').value;
+        document.getElementById('pipeSpec').style.display = (form === 'pipe') ? 'block' : 'none';
+        drawGeometry();
+    }
+
+    function drawGeometry() {
+        const form = document.getElementById('sForm').value;
+        const thick = parseFloat(document.getElementById('sThick').value) || 10;
+        const sfd = parseFloat(document.getElementById('sSFD').value) || 400;
+        const tech = document.getElementById('sTech').value;
+        const diaInch = parseFloat(document.getElementById('sDia').value) || 4;
+        const diaMm = diaInch * 25.4;
+
+        sCtx.clearRect(0,0,550,380);
+        const cx = 275, cy = 230, sc = 0.5;
+
+        if (form === 'plate') {
+            // Visual Plate
+            sCtx.fillStyle = "#555";
+            sCtx.fillRect(cx - 150, cy, 300, thick * sc * 2);
+            // Weld Line Center
+            sCtx.fillStyle = "#444";
+            sCtx.fillRect(cx - 10, cy, 20, thick * sc * 2);
+            // Source
+            sCtx.fillStyle = "yellow";
+            sCtx.beginPath(); sCtx.arc(cx, cy - (sfd * sc), 8, 0, 7); sCtx.fill();
+            // Film
+            sCtx.strokeStyle = "white"; sCtx.lineWidth = 2;
+            sCtx.strokeRect(cx - 150, cy + (thick * sc * 2) + 2, 300, 5);
+        } else {
+            // Visual Pipe (Circle)
+            const radius = (diaMm / 2) * sc;
+            sCtx.strokeStyle = "#777";
+            sCtx.lineWidth = thick * sc;
+            sCtx.beginPath();
+            sCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+            sCtx.stroke();
+            
+            // Source Placement based on Tech
+            let sy;
+            if (tech === 'swsi') sy = cy; // Inside
+            else if (tech === 'dwsi') sy = cy - (radius + (sfd * sc)); // Far Outside
+            else sy = cy - radius - 30; // DWDI (Offset/Near)
+
+            sCtx.fillStyle = "yellow";
+            sCtx.beginPath(); sCtx.arc(cx, sy, 8, 0, 7); sCtx.fill();
+            
+            // Film Placement
+            sCtx.strokeStyle = "white"; sCtx.lineWidth = 3;
+            sCtx.beginPath();
+            sCtx.arc(cx, cy, radius + (thick * sc / 2) + 5, 0.2, Math.PI - 0.2);
+            sCtx.stroke();
+        }
+    }
+
+    function validateExam() {
+        const sourceEl = document.getElementById('sSource');
+        const fSize = parseFloat(sourceEl.options[sourceEl.selectedIndex].dataset.f);
+        const sFact = parseFloat(sourceEl.value);
+        const activity = parseFloat(document.getElementById('sActivity').value);
+        const thick = parseFloat(document.getElementById('sThick').value);
+        const sfd = parseFloat(document.getElementById('sSFD').value);
+        const time = parseFloat(document.getElementById('sTime').value);
+        const tech = document.getElementById('sTech').value;
+        const iqiSet = document.getElementById('sIqiSet').value;
+
+        if(!activity || !sfd || !time || iqiSet === "none") { alert("Mohon lengkapi semua parameter!"); return; }
+
+        let penThick = (tech === 'swsi') ? thick : thick * 2;
+        const realUg = (fSize * thick) / (sfd - thick);
+        const exposure = (activity * time * 2.5 * 1.4 * 1200) / (Math.pow(sfd, 2) * sFact * (penThick/10));
+        const realDens = Math.log10(exposure + 1) * 2;
+        let correctSet = (penThick <= 19) ? "A" : (penThick <= 38) ? "B" : "C";
+
+        renderFilm(realDens, tech);
+
+        let res = "<b>RESULTS ANALYSIS:</b><br>";
+        let acc = true;
+        if(realUg > 0.51) { res += "❌ Ug: " + realUg.toFixed(3) + " (Too Blurry)<br>"; acc = false; }
+        else { res += "✅ Ug: " + realUg.toFixed(3) + " (Sharpness OK)<br>"; }
+        if(realDens < 2.0 || realDens > 4.0) { res += "❌ Density: " + realDens.toFixed(2) + " (Out of Range)<br>"; acc = false; }
+        else { res += "✅ Density: " + realDens.toFixed(2) + " (Film OK)<br>"; }
+        if(iqiSet !== correctSet) { res += `❌ IQI: Seharusnya Set ${correctSet}<br>`; acc = false; }
+        else { res += "✅ IQI Set: Correct<br>"; }
+
+        res += `<br><span class="${acc ? 'status-pass' : 'status-fail'}" style="font-size:18px">${acc ? 'ACCEPTED (ACC)' : 'REJECTED'}</span>`;
+        document.getElementById('examResult').innerHTML = res;
+    }
+
+    function renderFilm(dens, tech) {
+        let b = Math.max(0, 255 - (dens * 60));
+        fCtx.fillStyle = `rgb(${b},${b},${b})`; fCtx.fillRect(0,0,550,130);
+        fCtx.fillStyle = "rgba(255,255,255,0.05)"; fCtx.fillRect(0, 50, 550, 30);
+    }
+
+    updateUI();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
